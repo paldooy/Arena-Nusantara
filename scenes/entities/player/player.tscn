@@ -1,0 +1,210 @@
+[gd_scene format=3 uid="uid://u2yx4xkp7xjh"]
+
+[ext_resource type="Texture2D" uid="uid://fye34e1qbb1j" path="res://assets/Warrior_Blue.png" id="2_635qg"]
+
+[sub_resource type="GDScript" id="GDScript_1hmtu"]
+script/source = "extends CharacterBody2D
+
+@export var speed := 200.0
+
+@onready var anim_tree = $AnimationTree
+@onready var anim_state = anim_tree.get(\"parameters/playback\")
+
+var is_attacking = false
+var facing_right = true
+
+func _ready():
+	anim_tree.active = true
+
+func _physics_process(delta):
+	handle_movement()
+	handle_animation()
+
+func handle_movement():
+	if is_attacking:
+		velocity = Vector2.ZERO
+		move_and_slide()
+		return
+
+	var dir = Vector2.ZERO
+
+	if Input.is_key_pressed(KEY_D):
+		dir.x += 1
+	if Input.is_key_pressed(KEY_A):
+		dir.x -= 1
+	if Input.is_key_pressed(KEY_S):
+		dir.y += 1
+	if Input.is_key_pressed(KEY_W):
+		dir.y -= 1
+
+	dir = dir.normalized()
+
+	velocity = dir * speed
+	move_and_slide()
+
+	# arah hadap kiri/kanan
+	if dir.x > 0:
+		facing_right = true
+	elif dir.x < 0:
+		facing_right = false
+
+	$Sprite2D.flip_h = not facing_right
+
+func handle_animation():
+	if is_attacking:
+		return
+
+	if velocity.length() > 0:
+		if anim_state.get_current_node() != \"run\":
+			anim_state.travel(\"run\")
+	else:
+		if anim_state.get_current_node() != \"idle\":
+			anim_state.travel(\"idle\")
+
+func _input(event):
+	if event is InputEventMouseButton and event.pressed:
+		if not is_attacking:
+			attack()
+
+func attack():
+	is_attacking = true
+	anim_state.travel(\"attack\")
+
+	await get_tree().create_timer(0.4).timeout
+	is_attacking = false
+"
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_635qg"]
+radius = 19.646883
+
+[sub_resource type="Animation" id="Animation_635qg"]
+length = 0.6
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5]
+}
+
+[sub_resource type="Animation" id="Animation_nh4ur"]
+resource_name = "attack"
+length = 0.6
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [12, 13, 14, 15, 16, 17, 12]
+}
+
+[sub_resource type="Animation" id="Animation_58kc7"]
+resource_name = "idle"
+length = 0.6
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5]
+}
+
+[sub_resource type="Animation" id="Animation_bjvvg"]
+resource_name = "run"
+length = 0.6
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [6, 7, 8, 9, 10, 11]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_nh4ur"]
+_data = {
+&"RESET": SubResource("Animation_635qg"),
+&"attack": SubResource("Animation_nh4ur"),
+&"idle": SubResource("Animation_58kc7"),
+&"run": SubResource("Animation_bjvvg")
+}
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_8akj5"]
+animation = &"attack"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_635qg"]
+animation = &"idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_1murt"]
+animation = &"run"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_j0oqr"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_r4dfn"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_58kc7"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_nh4ur"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_bjvvg"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_8akj5"]
+
+[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_70kwc"]
+states/End/position = Vector2(646, 101.03704)
+states/attack/node = SubResource("AnimationNodeAnimation_8akj5")
+states/attack/position = Vector2(438.9686, 165.33333)
+states/idle/node = SubResource("AnimationNodeAnimation_635qg")
+states/idle/position = Vector2(331.57257, 51.242798)
+states/run/node = SubResource("AnimationNodeAnimation_1murt")
+states/run/position = Vector2(515.5726, 50.864193)
+transitions = ["run", "End", SubResource("AnimationNodeStateMachineTransition_j0oqr"), "run", "attack", SubResource("AnimationNodeStateMachineTransition_r4dfn"), "Start", "idle", SubResource("AnimationNodeStateMachineTransition_58kc7"), "idle", "run", SubResource("AnimationNodeStateMachineTransition_nh4ur"), "idle", "attack", SubResource("AnimationNodeStateMachineTransition_bjvvg"), "run", "idle", SubResource("AnimationNodeStateMachineTransition_8akj5")]
+graph_offset = Vector2(64.90592, 0)
+
+[node name="Player" type="CharacterBody2D" unique_id=529783310]
+script = SubResource("GDScript_1hmtu")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=801782882]
+position = Vector2(0, -32)
+texture = ExtResource("2_635qg")
+hframes = 6
+vframes = 8
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1208652197]
+shape = SubResource("CircleShape2D_635qg")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=861608866]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=852548574]
+libraries/ = SubResource("AnimationLibrary_nh4ur")
+
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=1897039206]
+tree_root = SubResource("AnimationNodeStateMachine_70kwc")
+anim_player = NodePath("../AnimationPlayer")
