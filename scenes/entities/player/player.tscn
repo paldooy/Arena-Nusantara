@@ -6,7 +6,8 @@
 script/source = "extends CharacterBody2D
 
 @export var speed := 200.0
-
+@onready var attack_area = $AttackArea
+@onready var attack_visual = $AttackArea/AttackVisual
 @onready var anim_tree = $AnimationTree
 @onready var anim_state = anim_tree.get(\"parameters/playback\")
 
@@ -14,20 +15,28 @@ var is_attacking = false
 var facing_right = true
 
 func _ready():
+	attack_area.monitoring = false
+	attack_visual.visible = false
 	anim_tree.active = true
-
-func _physics_process(delta):
+	global_position = Vector2(400, 300) # paksa posisi
+	
+func _physics_process(_delta):
 	handle_movement()
 	handle_animation()
 
 func handle_movement():
+	var dir = Vector2.ZERO
+	
 	if is_attacking:
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return
 
-	var dir = Vector2.ZERO
-
+	if facing_right:
+		$AttackArea.scale.x = 1
+	else:
+		$AttackArea.scale.x = -1
+		
 	if Input.is_key_pressed(KEY_D):
 		dir.x += 1
 	if Input.is_key_pressed(KEY_A):
@@ -55,11 +64,11 @@ func handle_animation():
 		return
 
 	if velocity.length() > 0:
-		if anim_state.get_current_node() != \"run\":
-			anim_state.travel(\"run\")
+		if anim_state.get_current_node() != \"berseker_run\":
+			anim_state.travel(\"berseker_run\")
 	else:
-		if anim_state.get_current_node() != \"idle\":
-			anim_state.travel(\"idle\")
+		if anim_state.get_current_node() != \"berseker_idle\":
+			anim_state.travel(\"berseker_idle\")
 
 func _input(event):
 	if event is InputEventMouseButton and event.pressed:
@@ -68,10 +77,44 @@ func _input(event):
 
 func attack():
 	is_attacking = true
-	anim_state.travel(\"attack\")
+	anim_state.travel(\"berseker_attack\")
 
-	await get_tree().create_timer(0.4).timeout
+	# ⏱️ delay sedikit biar sinkron dengan animasi
+	await get_tree().create_timer(0.1).timeout
+
+	# 🔥 aktifkan hitbox + visual
+	attack_area.monitoring = true
+	attack_visual.visible = true
+
+	await get_tree().create_timer(0.15).timeout
+
+	# ❌ matikan lagi
+	attack_area.monitoring = false
+	attack_visual.visible = false
+
+	await get_tree().create_timer(0.15).timeout
+
 	is_attacking = false
+
+
+func is_in_front(target_pos: Vector2) -> bool:
+	var to_target = (target_pos - global_position).normalized()
+	
+	var forward = Vector2.RIGHT if facing_right else Vector2.LEFT
+	
+	var dot = forward.dot(to_target)
+	
+	return dot > 0  # > 0 = depan, < 0 = belakang
+	
+func _on_attack_area_body_entered(body):
+	if body.is_in_group(\"enemy\"):
+		
+		# ❗ hanya kena kalau di depan
+		if is_in_front(body.global_position):
+			print(\"KENA DEPAN\")
+			body.take_damage(10)
+		else:
+			print(\"KENA BELAKANG (DIABAIKAN)\")
 "
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_635qg"]
@@ -95,9 +138,8 @@ tracks/0/keys = {
 }
 
 [sub_resource type="Animation" id="Animation_nh4ur"]
-resource_name = "attack"
+resource_name = "berseker_attack"
 length = 0.6
-loop_mode = 1
 step = 0.1
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -113,7 +155,7 @@ tracks/0/keys = {
 }
 
 [sub_resource type="Animation" id="Animation_58kc7"]
-resource_name = "idle"
+resource_name = "berseker_idle"
 length = 0.6
 loop_mode = 1
 step = 0.1
@@ -131,7 +173,7 @@ tracks/0/keys = {
 }
 
 [sub_resource type="Animation" id="Animation_bjvvg"]
-resource_name = "run"
+resource_name = "berseker_run"
 length = 0.6
 loop_mode = 1
 step = 0.1
@@ -151,44 +193,54 @@ tracks/0/keys = {
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_nh4ur"]
 _data = {
 &"RESET": SubResource("Animation_635qg"),
-&"attack": SubResource("Animation_nh4ur"),
-&"idle": SubResource("Animation_58kc7"),
-&"run": SubResource("Animation_bjvvg")
+&"berseker_attack": SubResource("Animation_nh4ur"),
+&"berseker_idle": SubResource("Animation_58kc7"),
+&"berseker_run": SubResource("Animation_bjvvg")
 }
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_8akj5"]
-animation = &"attack"
+animation = &"berseker_attack"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_635qg"]
-animation = &"idle"
+animation = &"berseker_idle"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_1murt"]
-animation = &"run"
+animation = &"berseker_run"
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_j0oqr"]
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_1hmtu"]
+advance_mode = 0
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_r4dfn"]
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_58kc7"]
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_635qg"]
+advance_mode = 0
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_nh4ur"]
+advance_mode = 0
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_bjvvg"]
+advance_mode = 0
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_8akj5"]
+switch_mode = 2
+advance_mode = 0
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_58kc7"]
+advance_mode = 2
 
 [sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_70kwc"]
-states/End/position = Vector2(646, 101.03704)
-states/attack/node = SubResource("AnimationNodeAnimation_8akj5")
-states/attack/position = Vector2(438.9686, 165.33333)
-states/idle/node = SubResource("AnimationNodeAnimation_635qg")
-states/idle/position = Vector2(331.57257, 51.242798)
-states/run/node = SubResource("AnimationNodeAnimation_1murt")
-states/run/position = Vector2(515.5726, 50.864193)
-transitions = ["run", "End", SubResource("AnimationNodeStateMachineTransition_j0oqr"), "run", "attack", SubResource("AnimationNodeStateMachineTransition_r4dfn"), "Start", "idle", SubResource("AnimationNodeStateMachineTransition_58kc7"), "idle", "run", SubResource("AnimationNodeStateMachineTransition_nh4ur"), "idle", "attack", SubResource("AnimationNodeStateMachineTransition_bjvvg"), "run", "idle", SubResource("AnimationNodeStateMachineTransition_8akj5")]
+states/End/position = Vector2(622, 98.79012)
+states/berseker_attack/node = SubResource("AnimationNodeAnimation_8akj5")
+states/berseker_attack/position = Vector2(438.9686, 165.33333)
+states/berseker_idle/node = SubResource("AnimationNodeAnimation_635qg")
+states/berseker_idle/position = Vector2(330.9059, 50.990395)
+states/berseker_run/node = SubResource("AnimationNodeAnimation_1murt")
+states/berseker_run/position = Vector2(515.5726, 50.864193)
+transitions = ["berseker_idle", "berseker_run", SubResource("AnimationNodeStateMachineTransition_1hmtu"), "berseker_run", "berseker_idle", SubResource("AnimationNodeStateMachineTransition_635qg"), "berseker_idle", "berseker_attack", SubResource("AnimationNodeStateMachineTransition_nh4ur"), "berseker_run", "berseker_attack", SubResource("AnimationNodeStateMachineTransition_bjvvg"), "berseker_attack", "berseker_idle", SubResource("AnimationNodeStateMachineTransition_8akj5"), "Start", "berseker_idle", SubResource("AnimationNodeStateMachineTransition_58kc7")]
 graph_offset = Vector2(64.90592, 0)
 
-[node name="Player" type="CharacterBody2D" unique_id=529783310]
+[sub_resource type="CircleShape2D" id="CircleShape2D_1hmtu"]
+
+[node name="Player" type="CharacterBody2D" unique_id=529783310 groups=["player"]]
+collision_mask = 2
 script = SubResource("GDScript_1hmtu")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=801782882]
@@ -208,3 +260,14 @@ libraries/ = SubResource("AnimationLibrary_nh4ur")
 [node name="AnimationTree" type="AnimationTree" parent="." unique_id=1897039206]
 tree_root = SubResource("AnimationNodeStateMachine_70kwc")
 anim_player = NodePath("../AnimationPlayer")
+
+[node name="AttackArea" type="Area2D" parent="." unique_id=561759148]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackArea" unique_id=1130312834]
+scale = Vector2(8, 8)
+shape = SubResource("CircleShape2D_1hmtu")
+
+[node name="AttackVisual" type="Polygon2D" parent="AttackArea" unique_id=1577504472]
+color = Color(1, 0, 0, 0.49411765)
+polygon = PackedVector2Array(0, 0, 0, -80, 31, -74, 57, -57, 74, -31, 80, 0, 74, 31, 57, 57, 31, 74, 0, 80)
+uv = PackedVector2Array(0, 0, 100, 0, 92, -38, 70, -70, 38, -92, 0, -10, 38, 92, 70, 70, 92, 38, 101.999664, -1.3333282, -0.6669922, -10.666664)

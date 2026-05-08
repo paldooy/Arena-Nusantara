@@ -1,0 +1,244 @@
+[gd_scene format=3 uid="uid://tfs767d0uvj2"]
+
+[ext_resource type="Texture2D" uid="uid://bcmtncj7ey3k2" path="res://assets/Torch_Yellow.png" id="1_lw7nh"]
+
+[sub_resource type="GDScript" id="GDScript_1hmtu"]
+script/source = "extends CharacterBody2D
+
+@export var speed := 80.0
+
+@onready var anim_tree = $AnimationTree
+@onready var anim_state = anim_tree.get(\"parameters/playback\")
+
+var player = null
+var is_attacking = false
+var can_attack = true
+var attack_ready = false
+
+func _ready():
+	anim_tree.active = true
+	player = get_tree().get_first_node_in_group(\"player\")
+	print(\"ALL PLAYERS:\", player)
+	print(player)
+	
+func _physics_process(_delta):
+	if player == null:
+		return
+
+	var distance = global_position.distance_to(player.global_position)
+	var direction = (player.global_position - global_position).normalized()
+	var stop_distance = 80.0
+	var push_back_distance = 30.0
+
+	if distance > stop_distance:
+		velocity = direction * speed
+		attack_ready = false  # reset kalau ngejar lagi
+
+	elif distance < push_back_distance:
+		velocity = -direction * speed * 0.6
+		attack_ready = false
+
+	else:
+		velocity = Vector2.ZERO
+
+		# kalau baru masuk jarak → mulai delay
+		if not attack_ready:
+			prepare_attack()
+
+		# kalau sudah siap → baru attack
+		elif can_attack:
+			attack()
+
+	move_and_slide()
+	
+	for i in get_slide_collision_count():
+		var collision = get_slide_collision(i)
+		if collision.get_collider().is_in_group(\"player\"):
+			var push_dir = (global_position - player.global_position).normalized()
+			velocity += push_dir * 100
+		
+	handle_animation()
+
+	# flip arah
+	if direction.x < 0:
+		$Sprite2D.flip_h = true
+	else:
+		$Sprite2D.flip_h = false
+
+func handle_animation():
+	if is_attacking:
+		return
+
+	if velocity.length() > 0:
+		anim_state.travel(\"enemy_run\")
+	else:
+		anim_state.travel(\"enemy_idle\")
+
+func attack():	
+	if not can_attack:
+		return
+
+	can_attack = false
+	is_attacking = true
+
+	anim_state.travel(\"enemy_attack\")
+
+	# durasi animasi
+	await get_tree().create_timer(0.8).timeout
+	is_attacking = false
+
+	# cooldown (INI YANG KAMU MAU LAMBATIN)
+	await get_tree().create_timer(1.0).timeout
+	can_attack = true
+
+func prepare_attack():
+	attack_ready = false
+	
+	await get_tree().create_timer(0.3).timeout  # ⏱️ jeda sebelum mukul
+	
+	attack_ready = true
+"
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_635qg"]
+radius = 19.646883
+
+[sub_resource type="Animation" id="Animation_635qg"]
+length = 0.7
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0.001),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0]
+}
+
+[sub_resource type="Animation" id="Animation_lw7nh"]
+resource_name = "enemy_attack"
+length = 0.6
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [14, 15, 16, 17, 18, 19]
+}
+
+[sub_resource type="Animation" id="Animation_1y44r"]
+resource_name = "enemy_idle"
+length = 0.7
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 6]
+}
+
+[sub_resource type="Animation" id="Animation_6fawb"]
+resource_name = "enemy_run"
+length = 0.6
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [7, 8, 9, 10, 11, 12]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_nh4ur"]
+_data = {
+&"RESET": SubResource("Animation_635qg"),
+&"enemy_attack": SubResource("Animation_lw7nh"),
+&"enemy_idle": SubResource("Animation_1y44r"),
+&"enemy_run": SubResource("Animation_6fawb")
+}
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_lw7nh"]
+animation = &"enemy_attack"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_1y44r"]
+animation = &"enemy_idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_6fawb"]
+animation = &"enemy_run"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_in88q"]
+advance_mode = 2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_dxsuy"]
+advance_mode = 0
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_0wdte"]
+advance_mode = 0
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ilesx"]
+switch_mode = 2
+advance_mode = 0
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_lw7nh"]
+switch_mode = 2
+advance_mode = 0
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_1y44r"]
+switch_mode = 2
+advance_mode = 0
+
+[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_lw7nh"]
+states/End/position = Vector2(646, 101.03704)
+states/enemy_attack/node = SubResource("AnimationNodeAnimation_lw7nh")
+states/enemy_attack/position = Vector2(418.23923, 140)
+states/enemy_idle/node = SubResource("AnimationNodeAnimation_1y44r")
+states/enemy_idle/position = Vector2(341.57257, 48.51852)
+states/enemy_run/node = SubResource("AnimationNodeAnimation_6fawb")
+states/enemy_run/position = Vector2(503.57257, 48.444447)
+transitions = ["Start", "enemy_idle", SubResource("AnimationNodeStateMachineTransition_in88q"), "enemy_idle", "enemy_run", SubResource("AnimationNodeStateMachineTransition_dxsuy"), "enemy_run", "enemy_idle", SubResource("AnimationNodeStateMachineTransition_0wdte"), "enemy_attack", "enemy_idle", SubResource("AnimationNodeStateMachineTransition_ilesx"), "enemy_idle", "enemy_attack", SubResource("AnimationNodeStateMachineTransition_lw7nh"), "enemy_run", "enemy_attack", SubResource("AnimationNodeStateMachineTransition_1y44r")]
+graph_offset = Vector2(64.90592, 0)
+
+[node name="Enemy 1" type="CharacterBody2D" unique_id=529783310]
+collision_layer = 2
+collision_mask = 0
+script = SubResource("GDScript_1hmtu")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=801782882]
+position = Vector2(0, -32)
+texture = ExtResource("1_lw7nh")
+hframes = 7
+vframes = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1208652197]
+shape = SubResource("CircleShape2D_635qg")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=852548574]
+libraries/ = SubResource("AnimationLibrary_nh4ur")
+
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=887398386]
+tree_root = SubResource("AnimationNodeStateMachine_lw7nh")
+anim_player = NodePath("../AnimationPlayer")
