@@ -264,10 +264,12 @@ anim_player = NodePath("../AnimationPlayer")
 [node name="AttackArea" type="Area2D" parent="." unique_id=561759148]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AttackArea" unique_id=1130312834]
+visible = false
 scale = Vector2(8, 8)
 shape = SubResource("CircleShape2D_1hmtu")
 
 [node name="AttackVisual" type="Polygon2D" parent="AttackArea" unique_id=1577504472]
+visible = false
 color = Color(1, 0, 0, 0.49411765)
 polygon = PackedVector2Array(0, 0, 0, -80, 31, -74, 57, -57, 74, -31, 80, 0, 74, 31, 57, 57, 31, 74, 0, 80)
 uv = PackedVector2Array(0, 0, 100, 0, 92, -38, 70, -70, 38, -92, 0, -10, 38, 92, 70, 70, 92, 38, 101.999664, -1.3333282, -0.6669922, -10.666664)

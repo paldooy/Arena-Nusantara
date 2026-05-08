@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://cjsl07wqbgrgq"]
+
+[ext_resource type="Texture2D" uid="uid://dyii4wushuq42" path="res://assets/64x64.png" id="1_h4c2u"]
+
+[sub_resource type="Animation" id="Animation_hwkek"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0]
+}
+
+[sub_resource type="Animation" id="Animation_q8hox"]
+resource_name = "berseker_attack"
+length = 0.5
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_wal78"]
+_data = {
+&"RESET": SubResource("Animation_hwkek"),
+&"berseker_attack": SubResource("Animation_q8hox")
+}
+
+[node name="Berseker" type="CharacterBody2D" unique_id=968088363]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1477959388]
+position = Vector2(-3, -11)
+scale = Vector2(1.5, 1.5)
+texture = ExtResource("1_h4c2u")
+hframes = 5
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Sprite2D" unique_id=191539724]
+libraries/ = SubResource("AnimationLibrary_wal78")

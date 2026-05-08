@@ -1,0 +1,51 @@
+[gd_scene format=3 uid="uid://56xshv00pdne"]
+
+[ext_resource type="Texture2D" uid="uid://dlhrxvwobapik" path="res://assets/example-bb50.png" id="1_s4n8t"]
+
+[sub_resource type="Animation" id="Animation_tnkti"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0]
+}
+
+[sub_resource type="Animation" id="Animation_08vkg"]
+resource_name = "boss_idle"
+length = 0.7
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_66w6p"]
+_data = {
+&"RESET": SubResource("Animation_tnkti"),
+&"boss_idle": SubResource("Animation_08vkg")
+}
+
+[node name="Boss" type="CharacterBody2D" unique_id=1964659421]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=127096977]
+texture = ExtResource("1_s4n8t")
+hframes = 7
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Sprite2D" unique_id=1382154845]
+libraries/ = SubResource("AnimationLibrary_66w6p")

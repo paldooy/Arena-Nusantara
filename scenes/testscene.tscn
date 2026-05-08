@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://fyk38odvlsrl"]
+
+[ext_resource type="PackedScene" uid="uid://cjsl07wqbgrgq" path="res://scenes/entities/tes/berseker.tscn" id="1_r32pp"]
+[ext_resource type="PackedScene" uid="uid://56xshv00pdne" path="res://scenes/entities/tes/boss.tscn" id="2_65iv0"]
+
+[node name="Node2D" type="Node2D" unique_id=1628684730]
+
+[node name="Boss" parent="." unique_id=1964659421 instance=ExtResource("2_65iv0")]
+position = Vector2(219, 23)
+
+[node name="Berseker" parent="." unique_id=968088363 instance=ExtResource("1_r32pp")]
+position = Vector2(307, 54)
